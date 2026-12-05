@@ -1,0 +1,188 @@
+<main class="app-shell" aria-busy="@(!_ready ? "true" : "false")">
+    <header class="topbar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span>Sepet</div>
+        <button type="button" class="list-button" aria-expanded="@(_showLists ? "true" : "false")"
+                aria-controls="list-settings" @onclick="ToggleListSettings" disabled="@(!_ready)">
+            Listeler <span aria-hidden="true" class="chevron"></span>
+        </button>
+    </header>
+
+    <section id="list-settings" class="list-settings" aria-label="Listeler" hidden="@(!_showLists)">
+        <label for="list-select">Açık liste</label>
+        <select id="list-select" value="@_lists.ActiveCode" @onchange="SwitchListAsync">
+            @foreach (var list in _lists.Entries)
+            {
+                <option @key="list.Code" value="@list.Code">@list.Name (@list.Code)</option>
+            }
+        </select>
+
+        <form @onsubmit="CreateListAsync" @onsubmit:preventDefault>
+            <label for="new-list">Yeni liste</label>
+            <div class="form-row">
+                <input id="new-list" @bind="_newListName" @bind:event="oninput" maxlength="40" placeholder="Liste adı" required />
+                <button type="submit" class="primary-button">Oluştur</button>
+            </div>
+        </form>
+
+        <form @onsubmit="JoinListAsync" @onsubmit:preventDefault>
+            <label for="join-list">Davet koduyla katıl</label>
+            <div class="form-row">
+                <input id="join-list" class="code-input" @bind="_joinCode" @bind:event="oninput"
+                       maxlength="@(ApiAddress is null ? 6 : 12)" minlength="6"
+                       placeholder="Davet kodu" autocapitalize="characters" spellcheck="false" required />
+                <button type="submit" class="primary-button">Katıl</button>
+            </div>
+            @if (_joinError)
+            {
+                <p class="field-error" role="alert">Bu koda ait bir liste bulunamadı.</p>
+            }
+        </form>
+    </section>
+
+    <section class="list-summary" aria-labelledby="list-title">
+        <div class="summary-heading">
+            <h1 id="list-title">@CurrentList.Name</h1>
+            <span class="summary-count">@DoneCount/@VisibleItems.Count() alındı</span>
+        </div>
+        <progress value="@DoneCount" max="@Math.Max(1, VisibleItems.Count())" aria-label="Alışveriş ilerlemesi"></progress>
+        <div class="invite-row">
+            <span>Davet kodu <strong>@CurrentList.Code</strong></span>
+            <button type="button" class="copy-button" @onclick="CopyCodeAsync" disabled="@(!_ready)">
+                <span aria-hidden="true" class="copy-mark"></span>@(_copied ? "Kopyalandı" : "Kopyala")
+            </button>
+        </div>
+    </section>
+
+    @if (_networkError)
+    {
+        <p class="field-error" role="alert">Sunucuyla bağlantı kurulamadı. Bekleyen ürün işlemleri otomatik tekrar denenecek.</p>
+    }
+    @if (_pendingChanges.Count > 0)
+    {
+        <p class="sync-status" role="status">@_pendingChanges.Count işlem gönderilmeyi bekliyor.</p>
+        @if (!_queueStorageAvailable)
+        {
+            <p class="field-error" role="alert">Bekleyen işlemler bu oturumun belleğinde. Bağlantı gelene kadar uygulamayı kapatma.</p>
+        }
+    }
+    else if (_changesSynced && !_networkError)
+    {
+        <p class="sync-status" role="status">Ürün değişiklikleri kaydedildi.</p>
+    }
+    @if (_rejectedChanges > 0)
+    {
+        <p class="field-error" role="alert">@_rejectedChanges ürün işlemi kaydedilemedi. Listenin güncel durumunu kontrol et.</p>
+    }
+
+    <form class="add-item" @onsubmit="AddItemAsync" @onsubmit:preventDefault>
+        <label for="product">Ürün ekle</label>
+        <div class="form-row">
+            <input id="product" @bind="_productName" @bind:event="oninput" maxlength="80"
+                   placeholder="Örn. domates" required disabled="@(!_ready || _adding)" />
+            <button class="primary-button add-button" type="submit" disabled="@(!_ready || _adding)">
+                <span aria-hidden="true">+</span> Ekle
+            </button>
+        </div>
+        <button type="button" class="details-toggle" aria-expanded="@(_showProductDetails ? "true" : "false")"
+                aria-controls="product-details" @onclick="() => _showProductDetails = !_showProductDetails">
+            Ürün detayları <span aria-hidden="true" class="chevron"></span>
+        </button>
+        <fieldset id="product-details" class="product-details" hidden="@(!_showProductDetails)" disabled="@(!_ready || _adding)">
+            <legend class="visually-hidden">İsteğe bağlı ürün detayları</legend>
+            <div class="detail-quantity">
+                <div>
+                    <label for="product-amount">Gramaj / miktar</label>
+                    <input id="product-amount" inputmode="decimal" maxlength="12" placeholder="Örn. 500"
+                           @bind="_productAmount" @bind:event="oninput" aria-describedby="product-amount-error" />
+                </div>
+                <div>
+                    <label for="product-unit">Birim</label>
+                    <select id="product-unit" @bind="_productUnit">
+                        @foreach (var unit in ProductDetails.Units)
+                        {
+                            <option value="@unit">@unit</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label for="product-brand">Marka</label>
+                <input id="product-brand" maxlength="60" placeholder="Örn. Komili" @bind="_productBrand" @bind:event="oninput" />
+            </div>
+            <div>
+                <label for="product-note">Alışveriş notu</label>
+                <input id="product-note" maxlength="120" placeholder="Örn. olgun olanlardan" @bind="_productNote" @bind:event="oninput" />
+            </div>
+        </fieldset>
+        <p id="product-amount-error" class="field-error" role="alert" hidden="@(!_amountError)">
+            0’dan büyük, en fazla üç ondalık basamaklı bir miktar gir.
+        </p>
+    </form>
+
+    @if (_undo is { } undo && undo.Code == CurrentList.Code)
+    {
+        <div class="undo-bar">
+            <span role="status">@undo.Item.Name @(_pendingChanges.Any(change => change.Id == undo.Item.Id) ? "kaldırılmayı bekliyor." : "kaldırıldı.")</span>
+            <button type="button" class="details-toggle" @onclick="UndoRemovalAsync">Geri al</button>
+        </div>
+    }
+
+    @foreach (var group in Groups)
+    {
+        var items = VisibleItems.Where(item => IsPurchased(item) == group.IsPurchased).ToArray();
+        if (group.IsPurchased && items.Length == 0)
+        {
+            continue;
+        }
+
+        <section class="item-section" aria-labelledby="@group.Id">
+            <h2 id="@group.Id">@group.Title <span class="item-count">@items.Length</span></h2>
+            @if (items.Length == 0)
+            {
+                <p class="empty-state">@(!VisibleItems.Any() ? "İlk ürünü yukarıdan ekleyebilirsin." : "Alınacak ürün kalmadı.")</p>
+            }
+            else
+            {
+                <ul class="items">
+                    @foreach (var item in items)
+                    {
+                        <li @key="item.Id">
+                            <label class="item-row">
+                                <input type="checkbox" disabled="@(!_ready)"
+                                       @bind:get="IsPurchased(item)" @bind:set="value => SetPurchasedAsync(item.Id, value)" />
+                                <span class="item-content">
+                                    <span class="item-name">@item.Name</span>
+                                    @if (item.Details is { } details)
+                                    {
+                                        @if (details.Amount is not null || details.Brand is not null)
+                                        {
+                                            <span class="item-meta">
+                                                @if (details.Amount is { } amount)
+                                                {
+                                                    <span>@amount.ToString("0.###", Turkish) @details.Unit</span>
+                                                }
+                                                @if (details.Brand is not null)
+                                                {
+                                                    <span>@details.Brand</span>
+                                                }
+                                            </span>
+                                        }
+                                        @if (details.Note is not null)
+                                        {
+                                            <span class="item-note">@details.Note</span>
+                                        }
+                                    }
+                                </span>
+                            </label>
+                            <button type="button" class="remove-item" aria-label="@($"{item.Name} ürününü kaldır")"
+                                    @onclick="() => RemoveItemAsync(item)" disabled="@(!_ready)">×</button>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+
+    <p class="preview-note"><span aria-hidden="true"></span> @PreviewStatus</p>
+    <p class="visually-hidden" role="status">@_announcement</p>
+</main>

@@ -1,0 +1,42 @@
+<Project>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.Web" Condition="'$(NativeAndroid)' != 'true'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.Razor" Condition="'$(NativeAndroid)' == 'true'" />
+  <PropertyGroup>
+    <TargetFramework Condition="'$(NativeAndroid)' != 'true'">net10.0</TargetFramework>
+    <TargetFramework Condition="'$(NativeAndroid)' == 'true'">net10.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Sepet</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(NativeAndroid)' == 'true'">
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <ApplicationTitle>Sepet</ApplicationTitle>
+    <ApplicationId>com.portfolio.sepet</ApplicationId>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(NativeAndroid)' != 'true'">
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
+    <Compile Remove="Platforms/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(NativeAndroid)' == 'true'">
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+    <Compile Remove="Preview/**/*.cs" />
+    <Content Remove="Preview/**/*.razor" />
+    <RazorComponent Remove="Preview/**/*.razor" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(NativeAndroid)' == 'true' and '$(Configuration)' == 'Debug'">
+    <AndroidManifest>Platforms/Android/AndroidManifest.Debug.xml</AndroidManifest>
+  </PropertyGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.Web" Condition="'$(NativeAndroid)' != 'true'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.Razor" Condition="'$(NativeAndroid)' == 'true'" />
+</Project>

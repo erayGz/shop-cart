@@ -1,0 +1,25 @@
+@page "/"
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@using Microsoft.AspNetCore.Hosting.Server
+@using Microsoft.AspNetCore.Hosting.Server.Features
+@inject IServer Server
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <base href="/" />
+    <title>Sepet · Paylaşımlı Alışveriş Listesi</title>
+    <link rel="stylesheet" href="@Assets["styles.css"]" />
+</head>
+<body>
+    <ShoppingList ApiAddress="@(Configuration["Sepet:ApiAddress"] ?? Server.Features.Get<IServerAddressesFeature>()!.Addresses.First())"
+                  @rendermode="InteractiveServer" />
+    <div id="components-reconnect-modal" class="components-reconnect-hide" role="alert">
+        Tarayıcı bağlantısı kesildi. Bağlantı dönene kadar sekmeyi açık tut.
+    </div>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+</html>
