@@ -13,7 +13,7 @@
   <PropertyGroup Condition="'$(NativeAndroid)' == 'true'">
     <UseMaui>true</UseMaui>
     <SingleProject>true</SingleProject>
-    <ApplicationTitle>Sepet</ApplicationTitle>
+    <ApplicationTitle>Shop Cart</ApplicationTitle>
     <ApplicationId>com.portfolio.sepet</ApplicationId>
     <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>

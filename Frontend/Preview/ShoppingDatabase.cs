@@ -33,16 +33,18 @@ internal sealed class ShoppingDatabase(string path)
         AddColumnIfMissing(db, seed, "details", "ALTER TABLE items ADD COLUMN details TEXT");
         AddColumnIfMissing(db, seed, "removed", "ALTER TABLE items ADD COLUMN removed INTEGER NOT NULL DEFAULT 0");
 
+        var sample = ListCollection.WithSample().Entries[0];
         using var insertSample = Command(db,
-            "INSERT INTO lists (code,name) VALUES ('EV2026','Ev alışverişi') ON CONFLICT(code) DO NOTHING");
+            "INSERT INTO lists (code,name) VALUES ($code,$name) ON CONFLICT(code) DO NOTHING",
+            ("$code", sample.Code), ("$name", sample.Name));
         insertSample.Transaction = seed;
         if (insertSample.ExecuteNonQuery() == 1)
         {
-            foreach (var item in ListCollection.WithSample().Entries[0].Items)
+            foreach (var item in sample.Items)
             {
                 using var insertItem = Command(db, """
-                    INSERT INTO items (list_code,id,name,purchased) VALUES ('EV2026',$id,$name,$purchased)
-                    """, ("$id", item.Id.ToString()), ("$name", item.Name), ("$purchased", item.IsPurchased));
+                    INSERT INTO items (list_code,id,name,purchased) VALUES ($code,$id,$name,$purchased)
+                    """, ("$code", sample.Code), ("$id", item.Id.ToString()), ("$name", item.Name), ("$purchased", item.IsPurchased));
                 insertItem.Transaction = seed;
                 insertItem.ExecuteNonQuery();
             }

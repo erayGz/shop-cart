@@ -6,8 +6,8 @@ internal sealed class ListCollection(List<ShoppingBoard> entries, string activeC
     public string ActiveCode { get; set; } = activeCode;
 
     public static ListCollection WithSample() => new(
-        [new ShoppingBoard("EV2026", "Ev alışverişi",
-            [Sample("Domates"), Sample("Yumurta"), Sample("Süt"), Sample("Zeytinyağı", true)])],
+        [new ShoppingBoard("EV2026", "Groceries",
+            [Sample("Tomatoes"), Sample("Eggs"), Sample("Milk"), Sample("Olive oil", true)])],
         "EV2026");
 
     private static ShoppingItem Sample(string name, bool isPurchased = false) =>

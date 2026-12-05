@@ -10,9 +10,8 @@ public partial class ShoppingList : IDisposable
 {
     private const string StorageKey = "sepet.frontend.v1";
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
     private static readonly (string Id, string Title, bool IsPurchased)[] Groups =
-        [("to-buy", "Alınacaklar", false), ("purchased", "Alınanlar", true)];
+        [("to-buy", "To buy", false), ("purchased", "Purchased", true)];
 
     private ListCollection _lists = ListCollection.WithSample();
     private string _productName = "";
@@ -49,8 +48,15 @@ public partial class ShoppingList : IDisposable
     private int DoneCount => VisibleItems.Count(IsPurchased);
     private string ActiveStorageKey => ApiAddress is null ? StorageKey : "sepet.shared.v1";
     private string PreviewStatus => ApiAddress is not null
-        ? "Paylaşımlı liste · Yerel sunucu"
-        : _storageAvailable ? "Yerel önizleme · Veriler bu cihazda saklanır" : "Yerel önizleme · Değişiklikler bu oturumda kalır";
+        ? "Shared list · Local server"
+        : _storageAvailable ? "Local preview · Saved on this device" : "Local preview · Changes last for this session";
+
+    private static string? UnitLabel(string? unit, decimal? amount = null) => unit switch
+    {
+        "adet" => amount == 1 ? "piece" : "pieces",
+        "paket" => amount == 1 ? "pack" : "packs",
+        _ => unit
+    };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -152,7 +158,7 @@ public partial class ShoppingList : IDisposable
                 CurrentList.Items.Add(new ShoppingItem(Guid.NewGuid(), name, false, details));
             }
             ClearProductFields();
-            _announcement = _pendingChanges.Count > 0 ? $"{name} gönderilmeyi bekliyor." : $"{name} eklendi.";
+            _announcement = _pendingChanges.Count > 0 ? $"{name} is waiting to sync." : $"{name} was added.";
             await SaveAsync();
         }
         finally
@@ -190,8 +196,8 @@ public partial class ShoppingList : IDisposable
         {
             item.IsPurchased = isPurchased;
         }
-        _announcement = _pendingChanges.Count > 0 ? "Ürün durumu gönderilmeyi bekliyor."
-            : isPurchased ? $"{item.Name} alındı." : $"{item.Name} yeniden alınacaklar listesinde.";
+        _announcement = _pendingChanges.Count > 0 ? "The item status is waiting to sync."
+            : isPurchased ? $"{item.Name} was marked as purchased." : $"{item.Name} was moved back to To buy.";
         await SaveAsync();
     }
 
@@ -222,7 +228,7 @@ public partial class ShoppingList : IDisposable
         if (_undo is { } removal && await ChangeRemovalAsync(removal, false))
         {
             _undo = null;
-            _announcement = $"{removal.Item.Name} geri alındı.";
+            _announcement = $"{removal.Item.Name} was restored.";
         }
     }
 
@@ -352,7 +358,7 @@ public partial class ShoppingList : IDisposable
         _joinError = false;
         ClearProductFields();
         _copied = false;
-        _announcement = $"{list.Name} listesi açıldı.";
+        _announcement = $"Opened {list.Name}.";
         await SaveAsync();
     }
 
@@ -362,11 +368,11 @@ public partial class ShoppingList : IDisposable
         {
             await Browser.InvokeVoidAsync("navigator.clipboard.writeText", CurrentList.Code);
             _copied = true;
-            _announcement = "Davet kodu kopyalandı.";
+            _announcement = "Invite code copied.";
         }
         catch (JSException)
         {
-            _announcement = "Kopyalama kullanılamıyor. Kodu elle seçebilirsin.";
+            _announcement = "Could not copy the invite code. You can select it manually.";
             _copied = false;
         }
     }

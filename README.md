@@ -1,42 +1,42 @@
-# Sepet · Paylaşımlı Alışveriş Listesi
+# Shop Cart
 
-Aynı evde alışveriş yapan iki kişinin ortak bir listeyi düzenleyebildiği bir C# portföy projesi. Biri markette bir ürünü aldığını işaretlerken diğeri evden listeye yeni bir ürün ekleyebilir.
+[Türkçe](README.tr.md)
 
-Arayüz Blazor, API ASP.NET Core, veri deposu SQLite. Yerel tarayıcı sürümü iki bağımsız oturumla test edildi. Projede .NET MAUI Hybrid Android hedefi de var. Android SDK gerektiren APK derlemesi ve iki cihazlı Android testi bekliyor.
+A shared shopping list for two people. One person can add items from home while the other checks them off at the store.
 
-## Hızlı başlangıç
+The browser preview uses Blazor, an ASP.NET Core API, and SQLite. The repository also includes a .NET MAUI Hybrid target for Android. The APK build and two-device Android test are still pending.
 
-.NET 10 SDK ile repo kökünde çalıştır:
+## Quick start
+
+With the .NET 10 SDK installed, run this from the repository root.
 
 ```sh
 dotnet run --project Frontend
 ```
 
-[Yerel önizlemeyi](http://127.0.0.1:5187/) aç. **Listeler** menüsünden yeni bir liste oluştur. Kodu ikinci bir tarayıcı oturumunda **Davet koduyla katıl** alanına gir. Bir oturumda ürün ekleyip diğerinde alındı olarak işaretle. Açık liste yaklaşık iki saniyede bir güncellenir.
+Open the [local preview](http://127.0.0.1:5187/). Create a list under **Lists**, then enter its invite code in a second browser session under **Join with an invite code**. Add an item in one session and mark it as purchased in the other. The open list refreshes about every two seconds.
 
-ASP.NET Core API listeleri SQLite'a kaydeder. Ürün ekleme isteği istemcinin ürettiği ürün kimliğini kullanır. Aynı listeye aynı kimlikle tekrar gönderilen ekleme tek kayıt bırakır. Örnek listenin kodu `EV2026`. Uygulama ilk çalıştırmada yerel veritabanını ve örnek listeyi oluşturur.
+On the first run, the app creates a local SQLite database and a sample list with invite code `EV2026`. An item name is enough to add a product. Use **Item details** to record weight or quantity, unit, brand, or a shopping note.
 
-Ürün adı tek başına yeterli. **Ürün detayları** altında gramaj veya miktar, birim, marka ve alışveriş notu eklenebilir. Detaylar, ürün alındı olarak işaretlendiğinde de görünür.
+## Removal and connection recovery
 
-## Ürün kaldırma ve bağlantı kesintisi
+Use **×** to remove an item. **Undo** restores the last removed item for 10 seconds, including its details and purchase status.
 
-Ürün satırındaki **×** ürünü kaldırır. En son kaldırdığın ürünü 10 saniye içinde **Geri al** ile eski durumuna döndürebilirsin. Değişiklik ortak listeye yansır.
+When the API is unreachable, item changes wait in a queue and retry when the API comes back. Repeating an add request with the same item ID produces one database record. The browser preview keeps the queue in its tab session. If the browser loses its connection to the Blazor server, it waits to reconnect before accepting new changes.
 
-API'ye ulaşılamadığında ürün ekleme, alındı durumunu değiştirme ve kaldırma işlemleri sıraya alınır. Bağlantı gelince uygulama sırayı otomatik gönderir. Tarayıcı önizlemesi bekleyen işlemleri açık sekmede saklar ve tarayıcı ile Blazor sunucusu arasındaki bağlantı kesilirse yeniden bağlanmayı bekler. Android geliştirme sürümü bekleyen işlemleri uygulamanın yerel depolamasına yazar.
+## Android development
 
-## İki Android cihazla geliştirme testi
-
-MAUI Android iş yükü, Android SDK ve JDK hazır olduğunda Debug APK için `dotnet build Frontend -p:NativeAndroid=true -c Debug` çalıştır. Önizlemeyi bilgisayarda 5187 portunda açık bırak. Başlatılmış her emülatör veya USB hata ayıklaması yetkilendirilmiş her telefon için aşağıdaki port yönlendirmesini uygula:
+With the MAUI Android workload, Android SDK, and JDK installed, build the debug APK with `dotnet build Frontend -p:NativeAndroid=true -c Debug`. Keep the local server running on port 5187 and forward that port for each emulator or USB-connected device.
 
 ```powershell
 adb devices
-adb -s CIHAZ_KIMLIGI reverse tcp:5187 tcp:5187
+adb -s DEVICE_ID reverse tcp:5187 tcp:5187
 ```
 
-Debug APK'yı iki hedefe yükle. Birinde liste oluşturup diğerinde davet koduyla aç, ürün ekle ve alındı durumunu iki taraftan kontrol et. Ardından bir cihazdan yönlendirmeyi geçici kaldır, ürün ekle ve yönlendirmeyi geri aç. Ürünün diğer cihaza bir kez ulaştığını doğrula.
+Install the debug APK on both devices. Create a list on one and join on the other. To test reconnecting, temporarily remove the port forwarding on one device, add an item, and restore forwarding. Check that the item appears once on the other device.
 
-## Doğrulanan akışlar
+## Verified in the browser
 
-- Davet koduyla iki tarayıcı oturumuna katılma ve ürün değişikliklerini iki tarafta görme.
-- Ürün detaylarının yenileme, kaldırma ve geri alma sonrasında korunması.
-- API kesintisinde işlemin beklemesi ve bağlantı dönünce eklemenin SQLite'a bir kez yazılması.
+- Joining by invite code and sharing item changes across two browser sessions.
+- Keeping item details after a refresh, removal, and undo.
+- Keeping a queued item through an API outage and saving it once when the connection returns.
